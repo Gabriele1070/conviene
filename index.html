@@ -347,6 +347,107 @@
     background: #ede8f8 !important; border-color: #c8bae8 !important; color: #1e1535 !important;
   }
   body.light #s_cat { background: #ede8f8 !important; color: #1e1535 !important; }
+
+  /* ══════════════════════════════════════════
+     MOBILE UX — lista collassabile
+  ══════════════════════════════════════════ */
+  @media (max-width: 768px) {
+
+    /* Header compatto */
+    header {
+      padding: 14px 16px !important;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    header h1 { font-size: 1.3rem !important; }
+    header p  { font-size: 0.7rem !important; display: none; }
+
+    /* Container senza padding laterale eccessivo */
+    .container { padding: 16px 12px !important; }
+
+    /* Cat header: pills collassabili */
+    .cat-header { margin-bottom: 12px !important; }
+
+    /* Pills: nascoste dopo selezione (gestite da JS con classe .pills-collapsed) */
+    .cat-header.pills-collapsed .macro-row,
+    .cat-header.pills-collapsed .search-wrap,
+    .cat-header.pills-collapsed #cat_badge,
+    .cat-header.pills-collapsed .cat-pills,
+    .cat-header.pills-collapsed #no_results {
+      display: none !important;
+    }
+
+    /* Banner "categoria selezionata" visibile quando collassato */
+    #mobile-selected-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      background: linear-gradient(135deg, #2a1a4a, #1a1030);
+      border: 1.5px solid #5a3a9a;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+    .cat-header.pills-collapsed #mobile-selected-bar {
+      display: flex !important;
+    }
+    #mobile-selected-label {
+      flex: 1;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #e0d0ff;
+    }
+    #mobile-change-btn {
+      font-size: 0.75rem;
+      color: #a080e0;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid #5a3a9a;
+      border-radius: 20px;
+      padding: 4px 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* KPI row: 2x2 su mobile */
+    .kpi-row {
+      grid-template-columns: 1fr 1fr !important;
+      gap: 10px !important;
+    }
+    .kpi-row .kpi { padding: 14px 10px !important; }
+    .kpi .value { font-size: 1.2rem !important; }
+
+    /* Cards: 1 colonna */
+    .card-grid { grid-template-columns: 1fr !important; }
+
+    /* Toolbar bottoni: wrap */
+    .toolbar { gap: 6px !important; }
+    .btn-action { padding: 7px 12px !important; font-size: 0.78rem !important; }
+
+    /* Btn calcola: full width */
+    .btn-calc { width: 100% !important; font-size: 1rem !important; }
+
+    /* Macro pills: scroll orizzontale */
+    .macro-row {
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+    }
+    .macro-row::-webkit-scrollbar { display: none; }
+
+    /* suggest box */
+    .suggest-box { margin: 8px 0 12px !important; }
+
+    /* Light mode mobile */
+    body.light #mobile-selected-bar {
+      background: linear-gradient(135deg, #ede8f8, #f5f0ff);
+      border-color: #c0a0f0;
+    }
+    body.light #mobile-selected-label { color: #3a1a70; }
+    body.light #mobile-change-btn { color: #6d28d9; border-color: #c0a0f0; background: rgba(109,40,217,0.07); }
+  }
+
 </style>
 </head>
 <body spellcheck="false" autocorrect="off" autocapitalize="off">
@@ -370,8 +471,13 @@
 
 <div class="container">
 
-  <div class="cat-header">
+  <div class="cat-header" id="cat_header_wrap">
     <h2>Scegli categoria</h2>
+    <!-- Banner mobile categoria selezionata -->
+    <div id="mobile-selected-bar" onclick="mobileExpandPills()">
+      <span id="mobile-selected-label">Nessuna categoria</span>
+      <span id="mobile-change-btn">🔄 Cambia</span>
+    </div>
     <div class="macro-row" id="macro_row"></div>
     <div class="search-wrap" style="display:flex;align-items:center;gap:6px;">
       <input type="text" id="search_input" spellcheck="false" autocorrect="off" autocomplete="off"
@@ -4191,6 +4297,9 @@ function setCategory(key, el) {
   if(el) el.classList.add('active');
   renderFields();
   document.getElementById('results').classList.remove('show');
+  // Mobile: collassa lista e scrolla al form
+  const cfg = CATS[key];
+  mobileCollapsePills((cfg.emoji || '') + '  ' + cfg.label);
 }
 
 function renderFields() {
@@ -4426,6 +4535,34 @@ function _mailtoFallback(opA, opB, cat, note) {
   window.location.href = 'mailto:supporto@mindbookpro.com?subject='+subject+'&body='+body;
   showToast('📧 Apertura client email (fallback)...', '#f5a623');
 }
+
+// ══════════════════════════════════════════
+//  MOBILE UX
+// ══════════════════════════════════════════
+function isMobile() { return window.innerWidth <= 768; }
+
+function mobileCollapsePills(label) {
+  if (!isMobile()) return;
+  const wrap = document.getElementById('cat_header_wrap');
+  const lbl  = document.getElementById('mobile-selected-label');
+  if (wrap) wrap.classList.add('pills-collapsed');
+  if (lbl)  lbl.textContent = label;
+  // Scroll al form
+  setTimeout(function() {
+    const target = document.querySelector('.global-card') || document.querySelector('.card-grid');
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 150);
+}
+
+function mobileExpandPills() {
+  const wrap = document.getElementById('cat_header_wrap');
+  if (wrap) wrap.classList.remove('pills-collapsed');
+  setTimeout(function() {
+    const top = document.querySelector('.cat-header');
+    if (top) top.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 50);
+}
+
 function applyFilters() {
   const q = (document.getElementById('search_input')?.value || '').trim();
   buildPills(q, activeMacro);
